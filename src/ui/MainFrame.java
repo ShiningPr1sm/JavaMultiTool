@@ -103,6 +103,7 @@ public class MainFrame extends JFrame implements AchievementCallback {
 
         if ("dev".equals(VersionInfo.getVersion())) {
             new Timer(1000, e -> {
+                fpsLabel.setVisible(Boolean.parseBoolean(ConfigManager.loadProperty("showFps", "true")));
                 fpsLabel.setText(frameCount + " FPS");
                 frameCount = 0;
             }).start();
@@ -480,7 +481,8 @@ public class MainFrame extends JFrame implements AchievementCallback {
         fpsLabel.setForeground(Color.LIGHT_GRAY);
         fpsLabel.setFont(fpsLabel.getFont().deriveFont(11f));
         fpsLabel.setBorder(BorderFactory.createEmptyBorder(0, 8, 0, 8));
-        fpsLabel.setVisible("dev".equals(VersionInfo.getVersion()));
+        fpsLabel.setVisible("dev".equals(VersionInfo.getVersion())
+                && Boolean.parseBoolean(ConfigManager.loadProperty("showFps", "true")));
         footer.add(fpsLabel);
         footer.add(downloadProgress);
         footer.add(Box.createHorizontalGlue());

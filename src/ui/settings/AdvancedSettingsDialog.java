@@ -6,25 +6,33 @@ import ui.UIStyle;
 import util.AppLogger;
 import util.ConfigManager;
 import util.I18n;
+import util.VersionInfo;
 
 import javax.swing.*;
 import java.awt.*;
+import java.util.ArrayList;
 import java.util.List;
 
 public class AdvancedSettingsDialog extends JDialog {
 
-    private record SettingDef(String label, String key, boolean defaultValue) {}
+    private record SettingDef(String label, String key, boolean defaultValue, boolean devOnly) {}
 
-    private static final List<SettingDef> SETTINGS = List.of(
-            new SettingDef("settings.adv.autoUpdate", "autoUpdate", true),
-            new SettingDef("settings.adv.dailyQuote", "dailyQuote", true),
-            new SettingDef("settings.adv.bdayReminders", "birthdayReminders", true),
-            new SettingDef("settings.adv.useInternet", "useInternet", true),
-            new SettingDef("settings.adv.notifications", "showNotifications", true),
-            new SettingDef("settings.adv.saveData", "saveData", true),
-            new SettingDef("settings.adv.minToTray", "minToTray", true),
-            new SettingDef("settings.adv.launchStartup", "launchAtStartup", true)
-    );
+    private static final List<SettingDef> SETTINGS = buildSettings();
+
+    private static List<SettingDef> buildSettings() {
+        List<SettingDef> items = new ArrayList<>(List.of(
+                new SettingDef("settings.adv.autoUpdate", "autoUpdate", true, false),
+                new SettingDef("settings.adv.dailyQuote", "dailyQuote", true, false),
+                new SettingDef("settings.adv.bdayReminders", "birthdayReminders", true, false),
+                new SettingDef("settings.adv.useInternet", "useInternet", true, false),
+                new SettingDef("settings.adv.notifications", "showNotifications", true, false),
+                new SettingDef("settings.adv.saveData", "saveData", true, false),
+                new SettingDef("settings.adv.minToTray", "minToTray", true, false),
+                new SettingDef("settings.adv.launchStartup", "launchAtStartup", true, false),
+                new SettingDef("settings.adv.showFps", "showFps", true, true)));
+        if (!"dev".equals(VersionInfo.getVersion())) items.removeIf(SettingDef::devOnly);
+        return items;
+    }
 
     public AdvancedSettingsDialog(Frame owner, String login) {
         super(owner, I18n.t("settings.advanced"), true);
@@ -62,7 +70,8 @@ public class AdvancedSettingsDialog extends JDialog {
         for (SettingDef def : SETTINGS) {
             c.gridy++;
             c.gridx = 0;
-            JLabel label = new JLabel(I18n.t(def.label()));
+            String prefix = def.devOnly() ? I18n.t("settings.adv.devTag") + " " : "";
+            JLabel label = new JLabel(prefix + I18n.t(def.label()));
             label.setForeground(UIStyle.TEXT_COLOR);
             label.setFont(new Font("Segoe UI", Font.PLAIN, 13));
             content.add(label, c);
