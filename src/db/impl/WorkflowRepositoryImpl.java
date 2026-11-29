@@ -66,6 +66,11 @@ public class WorkflowRepositoryImpl implements WorkflowRepository {
     }
 
     @Override
+    public int getTotalSeconds(int itemId, int type) {
+        return dailyStatsDao.getTotalSeconds(itemId, type);
+    }
+
+    @Override
     public void updateAppName(int id, String newName) {
         trackedAppDao.updateAppName(id, newName);
     }

@@ -22,7 +22,11 @@ public class AchievementRepositoryImpl implements AchievementRepository {
 
     @Override
     public Connection getConnection() throws SQLException {
-        return DriverManager.getConnection("jdbc:sqlite:" + util.AppPaths.DB_ACHIEVEMENTS);
+        Connection conn = DriverManager.getConnection("jdbc:sqlite:" + util.AppPaths.DB_ACHIEVEMENTS);
+        try (Statement stmt = conn.createStatement()) {
+            stmt.execute("PRAGMA busy_timeout = 5000");
+        }
+        return conn;
     }
 
     @Override
@@ -73,51 +77,63 @@ public class AchievementRepositoryImpl implements AchievementRepository {
     @Override
     public void completeAchievement(String login, String code) {
         try (Connection conn = getConnection()) {
-            PreparedStatement ensure = conn.prepareStatement(
-                    "INSERT OR IGNORE INTO user_achievements(user_login, achievement_code, level, progress) VALUES(?, ?, 1, 0)");
-            ensure.setString(1, login);
-            ensure.setString(2, code);
-            ensure.executeUpdate();
+            try (PreparedStatement ensure = conn.prepareStatement(
+                    "INSERT OR IGNORE INTO user_achievements(user_login, achievement_code, level, progress) VALUES(?, ?, 1, 0)")) {
+                ensure.setString(1, login);
+                ensure.setString(2, code);
+                ensure.executeUpdate();
+            }
 
-            PreparedStatement getState = conn.prepareStatement(
-                    "SELECT level, progress FROM user_achievements WHERE user_login=? AND achievement_code=?");
-            getState.setString(1, login);
-            getState.setString(2, code);
-            ResultSet rs = getState.executeQuery();
-            if (!rs.next()) return;
+            int level;
+            int progress;
+            try (PreparedStatement getState = conn.prepareStatement(
+                    "SELECT level, progress FROM user_achievements WHERE user_login=? AND achievement_code=?")) {
+                getState.setString(1, login);
+                getState.setString(2, code);
+                try (ResultSet rs = getState.executeQuery()) {
+                    if (!rs.next()) return;
+                    level = rs.getInt("level");
+                    progress = rs.getInt("progress") + 1;
+                }
+            }
 
-            int level = rs.getInt("level");
-            int progress = rs.getInt("progress") + 1;
+            int required;
+            int reward;
+            try (PreparedStatement getLevel = conn.prepareStatement(
+                    "SELECT required_progress, xp_reward FROM achievement_levels WHERE achievement_code=? AND level=?")) {
+                getLevel.setString(1, code);
+                getLevel.setInt(2, level);
+                try (ResultSet lvlRs = getLevel.executeQuery()) {
+                    if (!lvlRs.next()) return;
+                    required = lvlRs.getInt("required_progress");
+                    reward = lvlRs.getInt("xp_reward");
+                }
+            }
 
-            PreparedStatement getLevel = conn.prepareStatement(
-                    "SELECT required_progress, xp_reward FROM achievement_levels WHERE achievement_code=? AND level=?");
-            getLevel.setString(1, code);
-            getLevel.setInt(2, level);
-            ResultSet lvlRs = getLevel.executeQuery();
-            if (!lvlRs.next()) return;
-
-            int required = lvlRs.getInt("required_progress");
-            int reward = lvlRs.getInt("xp_reward");
             boolean leveledUp = false;
-
             if (progress >= required) {
                 progress -= required;
                 level++;
                 leveledUp = true;
             }
-            PreparedStatement update = conn.prepareStatement(
+            try (PreparedStatement update = conn.prepareStatement(
                     "UPDATE user_achievements SET level=?, progress=?, unlocked_at=? " +
-                            "WHERE user_login=? AND achievement_code=?");
-            update.setInt(1, level);
-            update.setInt(2, progress);
-            update.setString(3, leveledUp ? LocalDateTime.now().toString() : null);
-            update.setString(4, login);
-            update.setString(5, code);
-            update.executeUpdate();
+                            "WHERE user_login=? AND achievement_code=?")) {
+                update.setInt(1, level);
+                update.setInt(2, progress);
+                update.setString(3, leveledUp ? LocalDateTime.now().toString() : null);
+                update.setString(4, login);
+                update.setString(5, code);
+                update.executeUpdate();
+            }
 
             if (leveledUp) {
                 for (AchievementCallback cb : callbacks) {
                     cb.onAchievementLevelUp(login, reward);
+                }
+            } else {
+                for (AchievementCallback cb : callbacks) {
+                    cb.onAchievementProgress(login);
                 }
             }
         } catch (SQLException e) {

@@ -1,22 +1,38 @@
 package ui.dailytracker;
 
 import db.DatabaseProvider;
+import db.NutritionRepository;
+import db.StepsRepository;
+import service.AchievementService;
 import ui.UIStyle;
+import util.AppLogger;
+import util.DateUtils;
 import util.I18n;
 
 import javax.swing.*;
 import java.awt.*;
+import java.sql.SQLException;
+import java.time.LocalDate;
 
 public class DailyTrackerPanel extends JPanel {
     private final DailyOverviewPanel overviewPanel;
+    private final NutritionRepository nutritionRepo;
+    private final StepsRepository stepsRepo;
+    private final AchievementService achievementService;
+    private final String login;
 
-    public DailyTrackerPanel() {
+    public DailyTrackerPanel(AchievementService achievementService, String login) {
         setLayout(new BorderLayout());
         setBackground(UIStyle.BG_COLOR);
 
+        nutritionRepo = DatabaseProvider.getNutritionRepository();
+        stepsRepo = DatabaseProvider.getStepsRepository();
+        this.achievementService = achievementService;
+        this.login = login;
+
         overviewPanel = new DailyOverviewPanel(
-                DatabaseProvider.getNutritionRepository(),
-                DatabaseProvider.getStepsRepository(),
+                nutritionRepo,
+                stepsRepo,
                 DatabaseProvider.getPurchasesRepository()
         );
 
@@ -28,6 +44,7 @@ public class DailyTrackerPanel extends JPanel {
             overviewPanel.refresh();
             if (nutritionRef[0] != null) nutritionRef[0].refresh();
             if (purchasesRef[0] != null) purchasesRef[0].refresh();
+            checkCalorieStreak();
         });
 
         NutritionPanel nutritionPanel = new NutritionPanel(
@@ -66,5 +83,33 @@ public class DailyTrackerPanel extends JPanel {
         });
 
         add(tabs, BorderLayout.CENTER);
+    }
+
+    private void checkCalorieStreak() {
+        if (achievementService == null || login == null) return;
+        boolean awarded = achievementService.loadUserAchievements(login).stream()
+                .anyMatch(a -> "calorie_counter".equals(a.code) && a.level > 1);
+        if (awarded) return;
+
+        int streak = 0;
+        LocalDate day = LocalDate.now();
+        for (int i = 0; i < 60; i++) {
+            String iso = DateUtils.toISO(day);
+            boolean hasFood;
+            boolean hasSteps;
+            try {
+                hasFood = !nutritionRepo.listByDate(iso).isEmpty();
+                hasSteps = !stepsRepo.listByDate(iso).isEmpty();
+            } catch (SQLException e) {
+                AppLogger.error("DailyTrackerPanel: streak check failed - " + e.getMessage());
+                return;
+            }
+            if (!hasFood || !hasSteps) break;
+            streak++;
+            day = day.minusDays(1);
+        }
+        if (streak >= 7) {
+            for (int i = 0; i < 7; i++) achievementService.complete(login, "calorie_counter");
+        }
     }
 }

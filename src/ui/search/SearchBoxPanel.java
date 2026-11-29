@@ -2,6 +2,7 @@ package ui.search;
 
 import ui.UIStyle;
 import util.I18n;
+import service.AchievementService;
 
 import javax.swing.*;
 import java.awt.*;
@@ -24,6 +25,9 @@ public class SearchBoxPanel extends JPanel {
     private static final int MAX_MAYBE = 3;
     private static final int SEARCH_FIELD_WIDTH = 400;
     private static final int SEARCH_FIELD_HEIGHT = 40;
+
+    private final AchievementService achievementService;
+    private String login;
 
     private final JTextField field = new JTextField() {
         @Override
@@ -61,9 +65,12 @@ public class SearchBoxPanel extends JPanel {
     private final List<RowPanel> rows = new ArrayList<>();
     private int selectedRow = -1;
 
-    public SearchBoxPanel(boolean tester, Consumer<String> targetRouter) {
+    public SearchBoxPanel(boolean tester, Consumer<String> targetRouter, String login,
+                          AchievementService achievementService) {
         this.targetRouter = targetRouter;
         this.entries = SearchIndex.entries(tester);
+        this.login = login;
+        this.achievementService = achievementService;
 
         setLayout(new BorderLayout());
         setOpaque(false);
@@ -243,14 +250,16 @@ public class SearchBoxPanel extends JPanel {
         rows.get(selectedRow).setSelected(true);
     }
 
-    private void openSelected() {
-        if (selectedRow < 0 || selectedRow >= rows.size()) return;
+    private boolean openSelected() {
+        if (selectedRow < 0 || selectedRow >= rows.size()) return false;
         runTarget(rows.get(selectedRow).entry);
+        return true;
     }
 
     private void runTarget(SearchEntry entry) {
         hidePopup();
         targetRouter.accept(entry.targetKey());
+        achievementService.complete(login, "speedrunner");
     }
 
     private void resetSearch() {
@@ -317,6 +326,10 @@ public class SearchBoxPanel extends JPanel {
             for (SearchEntry e : maybe) popupContent.add(createRow(e));
         }
         popupContent.add(createFooter());
+        if (!rows.isEmpty()) {
+            selectedRow = 0;
+            rows.get(0).setSelected(true);
+        }
     }
 
     private RowPanel createRow(SearchEntry entry) {

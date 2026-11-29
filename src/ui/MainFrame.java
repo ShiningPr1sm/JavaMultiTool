@@ -28,6 +28,7 @@ import javax.swing.*;
 import java.awt.*;
 import java.net.URI;
 import java.util.Objects;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 public class MainFrame extends JFrame implements AchievementCallback {
     private static final int SIDEBAR_WIDTH = 230;
@@ -46,6 +47,7 @@ public class MainFrame extends JFrame implements AchievementCallback {
     private JLabel actualVerLabel;
     private final ProgressBarFooter downloadProgress = new ProgressBarFooter();
     private final JLabel fpsLabel = new JLabel("-- FPS");
+    private final AtomicBoolean achievementsRefreshScheduled = new AtomicBoolean();
     private int frameCount;
 
     public MainFrame(String login, Services services) {
@@ -155,7 +157,7 @@ public class MainFrame extends JFrame implements AchievementCallback {
         contentPanel.repaint();
         currentTab = "Welcome";
 
-        services.workflowService().startTracking();
+        services.workflowService().startTracking(login, services.achievementService());
 
         this.trayManager = new TrayManager(this);
         ErrorToast.install(this);
@@ -323,11 +325,11 @@ public class MainFrame extends JFrame implements AchievementCallback {
 
         switch (itemName) {
             case "sidebar.mediaDownloader" ->
-                    contentPanel.add(new MediaDownloaderPanel(), BorderLayout.CENTER);
+                    contentPanel.add(new MediaDownloaderPanel(services.achievementService(), login), BorderLayout.CENTER);
             case "sidebar.birthdayTracker" ->
                     contentPanel.add(new BirthdayTrackerPanel(login, services.bdaysService(), services.achievementService(), services.userSession()), BorderLayout.CENTER);
             case "sidebar.dailyTracker" ->
-                    contentPanel.add(new DailyTrackerPanel(), BorderLayout.CENTER);
+                    contentPanel.add(new DailyTrackerPanel(services.achievementService(), login), BorderLayout.CENTER);
             case "sidebar.workflow" -> {
                     if (workflowPanel == null) {
                         workflowPanel = new WorkflowPanel(services.workflowService(), services.runningProcessService());
@@ -382,11 +384,24 @@ public class MainFrame extends JFrame implements AchievementCallback {
     @Override
     public void onAchievementLevelUp(String user, int amount) {
         services.levelService().addXP(user, amount);
-        headerPanel.showXpGain(amount);
-        headerPanel.refreshAchievementsText();
-        if (achievementsPanel != null) {
-            achievementsPanel.refreshData();
-        }
+        SwingUtilities.invokeLater(() -> headerPanel.showXpGain(amount));
+        scheduleAchievementsRefresh();
+    }
+
+    @Override
+    public void onAchievementProgress(String user) {
+        scheduleAchievementsRefresh();
+    }
+
+    private void scheduleAchievementsRefresh() {
+        if (!achievementsRefreshScheduled.compareAndSet(false, true)) return;
+        SwingUtilities.invokeLater(() -> {
+            achievementsRefreshScheduled.set(false);
+            headerPanel.refreshAchievementsText();
+            if (achievementsPanel != null) {
+                achievementsPanel.refreshData();
+            }
+        });
     }
 
     public void updateAvatarImage(ImageIcon newIcon) {

@@ -54,7 +54,8 @@ public class AchievementService {
                    al.xp_reward AS xp_reward,
                    COALESCE(ua.level, 1) AS level,
                    COALESCE(ua.progress, 0) AS progress,
-                   al.required_progress
+                   al.required_progress,
+                   (SELECT MAX(level) FROM achievement_levels WHERE achievement_code = a.code) AS max_level
               FROM achievements a
               LEFT JOIN user_achievements ua
                 ON a.code = ua.achievement_code
@@ -86,7 +87,7 @@ public class AchievementService {
                         progress = rs.getInt("progress");
                     }
 
-                    int maxLevel = repo().getMaxAchievementLevel(code);
+                    int maxLevel = rs.getInt("max_level");
                     result.add(new AchievementData(code, title, description, xpReward, level, progress, required, maxLevel));
                 }
             }

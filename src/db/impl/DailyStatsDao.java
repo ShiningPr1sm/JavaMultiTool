@@ -47,6 +47,19 @@ public class DailyStatsDao {
         return 0;
     }
 
+    public int getTotalSeconds(int itemId, int type) {
+        String sql = "SELECT COALESCE(SUM(seconds_spent), 0) FROM daily_stats WHERE item_id = ? AND type = ?";
+        try (Connection conn = getConnection(); PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            pstmt.setInt(1, itemId);
+            pstmt.setInt(2, type);
+            ResultSet rs = pstmt.executeQuery();
+            if (rs.next()) return rs.getInt(1);
+        } catch (SQLException e) {
+            AppLogger.error("DailyStatsDao SQL error: " + e.getMessage());
+        }
+        return 0;
+    }
+
     public Map<String, Integer> getDaySummary(String date) {
         Map<String, Integer> data = new LinkedHashMap<>();
         String sql = """

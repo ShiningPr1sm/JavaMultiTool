@@ -18,6 +18,7 @@ public interface WorkflowRepository {
     void addTask(String name, String desc);
     List<Object[]> getTrackedAppsFull();
     int getSecondsToday(int itemId, int type);
+    int getTotalSeconds(int itemId, int type);
     void updateAppName(int id, String newName);
     Map<String, Integer> getDaySummary(String date);
     int[] getHourlyStats(String date, String appName);

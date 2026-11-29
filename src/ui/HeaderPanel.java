@@ -144,7 +144,7 @@ public class HeaderPanel extends JPanel {
         rightBox.add(createPlate(notificationPanel));
         rightBox.add(createPlate(settingsBtn));
 
-        searchBox = new SearchBoxPanel(authService.isTester(), onOpenSearchResult);
+        searchBox = new SearchBoxPanel(authService.isTester(), onOpenSearchResult, login, achievementService);
 
         add(profileBox, BorderLayout.WEST);
         add(searchBox, BorderLayout.CENTER);

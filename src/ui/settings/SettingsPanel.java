@@ -120,6 +120,9 @@ public class SettingsPanel extends JPanel {
             assert selected != null;
             AppLogger.admin("Settings: theme changed to " + selected);
             java.awt.Window parent = SwingUtilities.getWindowAncestor(this);
+
+            achievementService.complete(login, "chameleon");
+
             if (StyledDialog.confirmYesNo(parent,
                     I18n.t("settings.theme.restartPrompt", selected),
                     I18n.t("settings.language.restartTitle"))) {
@@ -140,6 +143,9 @@ public class SettingsPanel extends JPanel {
             I18n.setLanguage(code);
             AppLogger.admin("Settings: language changed to " + code);
             java.awt.Window parent = SwingUtilities.getWindowAncestor(this);
+
+            achievementService.complete(login, "polyglot");
+
             if (StyledDialog.confirmYesNo(parent,
                     I18n.t("settings.language.restartPrompt", I18n.displayName(code)),
                     I18n.t("settings.language.restartTitle"))) {

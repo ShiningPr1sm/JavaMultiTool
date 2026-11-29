@@ -1,5 +1,6 @@
 package ui.photovideotab;
 
+import service.AchievementService;
 import service.MediaDownloadService;
 import ui.StyledDialog;
 import ui.UIStyle;
@@ -50,8 +51,12 @@ public class MediaDownloaderPanel extends JPanel {
     private volatile boolean taskRunning;
     private final File downloadFolder;
     private final MediaDownloadService downloadService;
+    private final AchievementService achievementService;
+    private final String login;
 
-    public MediaDownloaderPanel() {
+    public MediaDownloaderPanel(AchievementService achievementService, String login) {
+        this.achievementService = achievementService;
+        this.login = login;
         setLayout(new BorderLayout(10, 10));
         setBackground(UIStyle.BG_COLOR);
         setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
@@ -286,6 +291,8 @@ public class MediaDownloaderPanel extends JPanel {
                                 progressBar.setString(I18n.t("media.videoFailed",
                                         String.valueOf(index), String.valueOf(exitCode))));
                         AppLogger.info("Video " + videoIndex + " failed (exit " + exitCode + "), continuing: " + videoUrl);
+                    } else if (exitCode == 0 && !downloadService.isCancelled()) {
+                        achievementService.complete(login, "data_hoarder");
                     }
                 }
 
@@ -348,6 +355,8 @@ public class MediaDownloaderPanel extends JPanel {
                     if (exitCode != 0 && !downloadService.isCancelled()) {
                         failures++;
                         AppLogger.info("Thumbnail " + videoIndex + " failed (exit " + exitCode + "): " + videoUrl);
+                    } else if (exitCode == 0 && !downloadService.isCancelled()) {
+                        achievementService.complete(login, "data_hoarder");
                     }
 
                     int totalProgress = (int) (((double) (i + 1) / videoUrls.size()) * 100);
