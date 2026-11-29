@@ -27,6 +27,17 @@ public class UserProgressDao {
     }
 
     public void syncUserAchievements(String login) {
+        String sql = """
+                INSERT OR IGNORE INTO user_achievements(user_login, achievement_code, level, progress)
+                SELECT ?, code, 1, 0 FROM achievements
+                """;
+        try (Connection conn = getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, login);
+            stmt.executeUpdate();
+        } catch (SQLException e) {
+            AppLogger.error("UserProgressDao SQL error: " + e.getMessage());
+        }
     }
 
     public Map<String, Integer> getUserProgress(String login) {

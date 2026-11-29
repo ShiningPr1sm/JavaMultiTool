@@ -139,12 +139,14 @@ public class MainFrame extends JFrame implements AchievementCallback {
                 }));
 
         services.achievementService().initialize();
+        services.achievementService().syncUser(login);
         services.achievementService().addCallback(this);
         services.achievementService().complete(login, "first_login");
 
         if (services.levelService().getLevel(login) == 10) {
             services.achievementService().complete(login, "reach_10lvl");
         }
+        headerPanel.refreshAchievementsText();
 
         contentPanel.removeAll();
         WelcomePanel welcomePanel = new WelcomePanel(login, services.greetingService(), dailyQuote());
