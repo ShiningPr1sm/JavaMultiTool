@@ -47,9 +47,21 @@ public class SwingUpdatePrompt {
         topPanel.add(versionLabel);
         topPanel.add(whatsNewLabel);
 
-        String notesHtml = "<html><body style='font-family: Segoe UI, Segoe UI Emoji; font-size: 12px; "
-                + "color: rgb(230,230,230); background-color: rgb(40,40,45); margin: 4px;'>"
-                + MarkdownUtil.toPlainText(notesMarkdown).replace("\n", "<br/>")
+        String notesHtml = "<html><head><style>"
+                + "body { font-family: Segoe UI, Segoe UI Emoji; font-size: 12px; "
+                + "color: rgb(230,230,230); background-color: rgb(40,40,45); margin: 4px; }"
+                + "h1, h2, h3, h4, h5, h6 { color: rgb(100,200,100); margin: 6px 0 4px 0; }"
+                + "h1 { font-size: 16px; } h2 { font-size: 14px; } h3 { font-size: 13px; }"
+                + "ul, ol { margin: 0; padding-left: 22px; } li { margin: 2px 0; }"
+                + "p { margin: 3px 0; }"
+                + "code { font-family: Consolas, monospace; background-color: rgb(30,30,35); "
+                + "color: rgb(180,255,180); }"
+                + "pre { background-color: rgb(30,30,35); padding: 6px; }"
+                + "blockquote { margin: 4px 0; padding-left: 10px; border-left: 2px solid rgb(100,200,100); "
+                + "color: rgb(180,180,180); }"
+                + "a { color: rgb(100,200,180); }"
+                + "</style></head><body>"
+                + MarkdownUtil.toHtml(notesMarkdown)
                 + "</body></html>";
 
         JEditorPane editorPane = new JEditorPane("text/html", notesHtml);
