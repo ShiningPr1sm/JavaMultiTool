@@ -132,5 +132,26 @@ public class AchievementDefDao {
 
         addAchievement("magnifier", "What are you looking for here??", "View the photo's metadata for the first time.");
         addAchievementLevel("magnifier", 1, 1, 10);
+
+        addAchievement("speedrunner", "Speedrunner", "Use the quick search 10 times.");
+        addAchievementLevel("speedrunner", 1, 10, 20);
+
+        addAchievement("chameleon", "Chameleon", "Change the interface color theme 5 times.");
+        addAchievementLevel("chameleon", 1, 5, 15);
+
+        addAchievement("polyglot", "Polyglot", "Change the app's language at least once.");
+        addAchievementLevel("polyglot", 1, 1, 10);
+
+        addAchievement("data_hoarder", "Data Hoarder", "Download 10 videos/files using Media Downloader.");
+        addAchievementLevel("data_hoarder", 1, 10, 15);
+
+        addAchievement("calorie_counter", "Calorie Counter", "Fill calorie and step tracker for 7 days in a row.");
+        addAchievementLevel("calorie_counter", 1, 7, 25);
+
+        addAchievement("loyal_user", "Loyal User", "Accumulate 10 hours of total app usage time.");
+        addAchievementLevel("loyal_user", 1, 10, 20);
+
+        addAchievement("festive_spirit", "Festive Spirit", "Pick up any seasonal gift.");
+        addAchievementLevel("festive_spirit", 1, 1, 10);
     }
 }
