@@ -2,6 +2,47 @@
 
 All notable changes to JMT project will be documented in this file.
 
+## 🧩 [v0.1.9] - 2026-11-29
+
+# Added new
+### Core:
+- A quick search feature for utilities has been added. It is located in the top bar; clicking on it or pressing `Ctrl+K` opens a search showing all utilities.
+- A wiki button has been added in the lower-right corner. Now you can view detailed information about a specific window, learn something useful, or see how to use a particular window.
+- An **Info** button has been added to the settings panel. It displays the current version (lol, you can already see it in the bottom-right corner) and some information about the program, along with additional links.
+
+# Fixed
+### Core:
+- Tray menu now looks normal, without large indents.
+- Program launch at system startup for Windows is removed from beta. From previous update it works perfectly.
+- The bugs described in issue #13 have been fixed.
+
+### "Photo & Video" panel:
+- The **Media Downloader** and **Image Tools** tabs have been restored to normal. Minor bugs have been fixed, and minor features have been added.
+
+### "Text" panel:
+- A completely new **Find & Replace** tab has been added. It allows you to find unwanted characters, data, or text in the text and replace them with whatever you want.
+
+### "Time" panel:
+- The **Daily Tracker** now includes the ability to measure food items in kg/lb, depending on the price listed in the product catalog ($ per kg/lb or $ per g/oz). For example, if apples cost 3 euros per kg, when you enter the weight in grams, the app will automatically calculate the price (with a margin of +/- 0.01 cents) and the calories.
+
+**Full Changelog**: https://github.com/ShiningPr1sm/JavaMultiTool/compare/v0.1.8...v0.1.9
+
+## 🧩 [0.1.8] - 2026-11-05
+
+# Added
+### Core:
+- Full support for Russian and Ukrainian language has been added using the i18n system.
+- The GuardLock system has been added. It prevents multiple instances of the program from running at the same time.
+
+# Fixed
+### Core:
+- The components in the settings panel have been slightly adjusted.
+
+### Utils panel:
+- The Daily Tracker tab has been completely redesigned.
+
+**Full Changelog**: https://github.com/ShiningPr1sm/JavaMultiTool/compare/v0.1.7...v0.1.8
+
 ## 🧩 [0.1.7] - 2026-09-20
 
 # Added
