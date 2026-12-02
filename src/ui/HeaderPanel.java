@@ -21,7 +21,8 @@ public class HeaderPanel extends JPanel {
     private static final int SIDEBAR_WIDTH = 230;
 
     private final JLabel avatarLabel = new JLabel();
-    private final JLabel loginLabel = new JLabel("");
+    private final JLabel prefixLabel = new JLabel();
+    private final MarqueeLabel nicknameLabel = new MarqueeLabel();
     private final JLabel levelLabel = new JLabel();
     private final JLabel xpPopupLabel = new JLabel();
     private final String login;
@@ -70,10 +71,15 @@ public class HeaderPanel extends JPanel {
         textBox.setLayout(new BoxLayout(textBox, BoxLayout.Y_AXIS));
         textBox.setBackground(UIStyle.SIDE_BOX);
 
+        JPanel loginPanel = new JPanel(new BorderLayout(4, 0));
+        loginPanel.setOpaque(false);
+        loginPanel.setAlignmentX(Component.LEFT_ALIGNMENT);
+        loginPanel.setPreferredSize(new Dimension(140, 20));
+        loginPanel.setMaximumSize(new Dimension(140, 20));
+        prefixLabel.setFont(prefixLabel.getFont().deriveFont(14f));
+        loginPanel.add(prefixLabel, BorderLayout.WEST);
+        loginPanel.add(nicknameLabel, BorderLayout.CENTER);
         updateLoginLabel(DatabaseProvider.getUserRepository().getNickname(login));
-
-        loginLabel.setForeground(Color.WHITE);
-        loginLabel.setFont(loginLabel.getFont().deriveFont(14f));
 
         xpPopupLabel.setForeground(new Color(0, 255, 255));
         xpPopupLabel.setText("");
@@ -90,7 +96,7 @@ public class HeaderPanel extends JPanel {
         achievementsLabel.setFont(achievementsLabel.getFont().deriveFont(11f));
         achievementsLabel.setForeground(Color.LIGHT_GRAY);
 
-        textBox.add(loginLabel);
+        textBox.add(loginPanel);
         textBox.add(levelLabel);
         textBox.add(achievementsLabel);
         textBox.add(xpPopupLabel);
@@ -225,14 +231,97 @@ public class HeaderPanel extends JPanel {
             prefix = I18n.t("header.role.tester");
         }
 
-        if (prefix.isEmpty()) {
-            loginLabel.setText(
-                    "<html><span style='color:" + roleColor + "; font-weight:bold;'>" + nickname + "</span></html>"
-            );
-        } else {
-            loginLabel.setText(
-                    "<html><span style='color:" + roleColor + "; font-weight:bold;'>" + prefix + "</span> | " + nickname + "</html>"
-            );
+        prefixLabel.setText(prefix.isEmpty()
+                ? ""
+                : "<html><b style='color:" + roleColor + "'>" + prefix + "</b></html>");
+        nicknameLabel.setText(nickname);
+    }
+
+    private static final class MarqueeLabel extends JComponent {
+        private static final int FRAME_MS = 24;
+        private static final int GAP_PX = 24;
+        private static final int PAUSE_FRAMES = Math.round(2000 / FRAME_MS);
+
+        private enum Phase { HOLD, LEAVE, ENTER }
+
+        private String text = "";
+        private int scroll;
+        private int hold;
+        private Phase phase = Phase.HOLD;
+        private final Timer timer = new Timer(FRAME_MS, e -> tick());
+
+        MarqueeLabel() {
+            setOpaque(false);
+            setForeground(UIStyle.TEXT_COLOR);
+            Font base = getFont() != null ? getFont() : UIManager.getFont("Label.font");
+            if (base != null) setFont(base.deriveFont(14f));
+            setPreferredSize(new Dimension(0, 20));
+            setMaximumSize(new Dimension(Integer.MAX_VALUE, 20));
+            addComponentListener(new java.awt.event.ComponentAdapter() {
+                @Override
+                public void componentResized(java.awt.event.ComponentEvent e) {
+                    if (!timer.isRunning()) timer.start();
+                }
+            });
+        }
+
+        void setText(String value) {
+            text = value == null ? "" : value;
+            scroll = 0;
+            hold = PAUSE_FRAMES;
+            phase = Phase.HOLD;
+            if (!timer.isRunning()) timer.start();
+            repaint();
+        }
+
+        private void tick() {
+            int available = getWidth();
+            if (available <= 0) return;
+            int textWidth = getFontMetrics(getFont()).stringWidth(text);
+            if (textWidth <= available) {
+                scroll = 0;
+                timer.stop();
+                repaint();
+                return;
+            }
+            switch (phase) {
+                case HOLD -> {
+                    if (hold > 0) {
+                        hold--;
+                        return;
+                    }
+                    phase = Phase.LEAVE;
+                }
+                case LEAVE -> {
+                    scroll++;
+                    if (scroll > textWidth + GAP_PX) {
+                        scroll = -available;
+                        phase = Phase.ENTER;
+                    }
+                }
+                case ENTER -> {
+                    scroll++;
+                    if (scroll >= 0) {
+                        scroll = 0;
+                        phase = Phase.HOLD;
+                        hold = PAUSE_FRAMES;
+                    }
+                }
+            }
+            repaint();
+        }
+
+        @Override
+        protected void paintComponent(Graphics g) {
+            super.paintComponent(g);
+            if (text.isEmpty()) return;
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setClip(0, 0, getWidth(), getHeight());
+            g2.setColor(getForeground());
+            g2.setFont(getFont());
+            FontMetrics fm = g2.getFontMetrics();
+            g2.drawString(text, -scroll, (getHeight() - fm.getHeight()) / 2 + fm.getAscent());
+            g2.dispose();
         }
     }
 }
