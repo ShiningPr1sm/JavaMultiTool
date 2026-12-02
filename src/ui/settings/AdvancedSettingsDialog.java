@@ -83,6 +83,7 @@ public class AdvancedSettingsDialog extends JDialog {
                 // startup state comes from the registry Run key, not the saved preference
                 case "launchAtStartup" -> ConfigManager.isStartupEnabled();
                 case "minToTray" -> userRepo.isCloseToTrayEnabled(login);
+                case "saveData" -> userRepo.isSaveLoginEnabled(login);
                 default -> Boolean.parseBoolean(ConfigManager.loadProperty(
                         def.key(), String.valueOf(def.defaultValue())));
             };
@@ -93,6 +94,10 @@ public class AdvancedSettingsDialog extends JDialog {
                 switch (def.key()) {
                     case "minToTray" -> userRepo.setCloseToTray(login, cb.isSelected());
                     case "launchAtStartup" -> ConfigManager.setStartup(cb.isSelected());
+                    case "saveData" -> {
+                        userRepo.setSaveLogin(login, cb.isSelected());
+                        ConfigManager.saveProperty(def.key(), String.valueOf(cb.isSelected()));
+                    }
                     default -> ConfigManager.saveProperty(def.key(), String.valueOf(cb.isSelected()));
                 }
                 AppLogger.info("Settings: '" + def.key() + "' set to " + cb.isSelected());
