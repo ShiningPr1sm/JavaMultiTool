@@ -19,7 +19,7 @@ public class NotificationPanel extends JPanel {
 
         bellButton = new JButton();
         try {
-            ImageIcon icon = new ImageIcon(Objects.requireNonNull(getClass().getResource("/icons/menu/notification-13-svgrepo-com.png")));
+            ImageIcon icon = new ImageIcon(Objects.requireNonNull(getClass().getResource("/icons/menu/notifications_icon.png")));
             Image scaled = icon.getImage().getScaledInstance(24, 24, Image.SCALE_SMOOTH);
             bellButton.setIcon(new ImageIcon(scaled));
         } catch (Exception e) {
