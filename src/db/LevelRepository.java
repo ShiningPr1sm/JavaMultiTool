@@ -10,5 +10,6 @@ public interface LevelRepository {
     int getXP(String login);
     int getLevel(String login);
     void addXP(String login, int amount);
+    void setXP(String login, int amount);
     int calculateLevel(int xp);
 }

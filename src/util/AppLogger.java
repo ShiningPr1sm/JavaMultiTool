@@ -103,44 +103,37 @@ public class AppLogger {
         return name + " " + version + " (" + arch + ")";
     }
 
-    private static String cpuInfo() {
-        List<String> wmic = wmicQuery("cpu", "get", "name");
-        if (wmic != null && !wmic.isEmpty()) return String.join(", ", wmic);
+    public static String cpuInfo() {
+        List<String> names = powershellQuery("Get-CimInstance Win32_Processor | Select-Object -ExpandProperty Name");
+        if (!names.isEmpty()) return String.join(", ", names);
         String env = System.getenv("PROCESSOR_IDENTIFIER");
         return (env != null && !env.isBlank()) ? env : "Unknown";
     }
 
-    private static String gpuInfo() {
-        List<String> active = new ArrayList<>();
-        List<String> inactive = new ArrayList<>();
+    public static String gpuInfo() {
+        String command = "Get-CimInstance Win32_VideoController | Select-Object -ExpandProperty Name";
+        List<String> names = powershellQuery(command);
+        return names.isEmpty() ? "Unknown" : String.join(", ", names);
+    }
+
+    private static List<String> powershellQuery(String command) {
+        List<String> values = new ArrayList<>();
         try {
-            Process process = new ProcessBuilder("wmic", "path", "win32_VideoController", "get", "name,CurrentHorizontalResolution")
+            Process process = new ProcessBuilder("powershell", "-NoProfile", "-NonInteractive", "-Command", command)
                     .redirectErrorStream(true).start();
             try (BufferedReader reader = new BufferedReader(
                     new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8))) {
                 String line;
                 while ((line = reader.readLine()) != null) {
                     String trimmed = line.trim();
-                    if (trimmed.isEmpty() || trimmed.startsWith("CurrentHorizontalResolution")) continue;
-                    String[] parts = trimmed.split("\\s{2,}");
-                    boolean isActive = false;
-                    String name;
-                    if (parts.length >= 2) {
-                        isActive = !parts[0].trim().isEmpty();
-                        name = String.join(" ", java.util.Arrays.copyOfRange(parts, 1, parts.length));
-                    } else {
-                        name = trimmed;
-                    }
-                    (isActive ? active : inactive).add(name);
+                    if (trimmed.isEmpty() || values.contains(trimmed)) continue;
+                    values.add(trimmed);
                 }
             }
             process.waitFor();
-        } catch (Exception e) {
-            return "Unknown";
+        } catch (Exception ignored) {
         }
-        if (active.isEmpty() && inactive.isEmpty()) return "Unknown";
-        active.addAll(inactive);
-        return String.join("\n", active);
+        return values;
     }
 
     private static List<String> wmicQuery(String... args) {

@@ -69,6 +69,18 @@ public class LevelRepositoryImpl implements LevelRepository {
     }
 
     @Override
+    public void setXP(String login, int amount) {
+        try (Connection conn = getConnection();
+             PreparedStatement stmt = conn.prepareStatement("UPDATE user_levels SET xp = ? WHERE user_login = ?")) {
+            stmt.setInt(1, amount);
+            stmt.setString(2, login);
+            stmt.executeUpdate();
+        } catch (SQLException e) {
+            AppLogger.error("LevelRepositoryImpl SQL error: " + e.getMessage());
+        }
+    }
+
+    @Override
     public int calculateLevel(int xp) {
         int level = 0;
         int threshold = 100;

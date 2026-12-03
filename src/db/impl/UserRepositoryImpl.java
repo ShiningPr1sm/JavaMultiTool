@@ -5,10 +5,14 @@ import util.AppLogger;
 import util.PasswordUtil;
 
 import java.sql.*;
+import java.util.ArrayList;
+import java.util.List;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
 public class UserRepositoryImpl implements UserRepository {
+    private static final List<String> DEFAULT_PREFIXES = List.of("None", "Fire", "Architect");
+
     @Override
     public Connection getConnection() throws SQLException {
         return DriverManager.getConnection("jdbc:sqlite:" + util.AppPaths.DB_USER);
@@ -27,9 +31,22 @@ public class UserRepositoryImpl implements UserRepository {
                     last_login TEXT DEFAULT CURRENT_TIMESTAMP,
                     save_login INTEGER DEFAULT 0,
                     theme TEXT DEFAULT 'Original Dark',
-                    close_to_tray INTEGER DEFAULT 0
+                    close_to_tray INTEGER DEFAULT 0,
+                    active_prefix TEXT DEFAULT 'None'
                 );
             """);
+            stmt.execute("""
+                CREATE TABLE IF NOT EXISTS user_prefixes (
+                    user_login TEXT NOT NULL,
+                    prefix TEXT NOT NULL,
+                    PRIMARY KEY(user_login, prefix)
+                );
+            """);
+            try (ResultSet columns = conn.getMetaData().getColumns(null, null, "users", "active_prefix")) {
+                if (!columns.next()) {
+                    stmt.execute("ALTER TABLE users ADD COLUMN active_prefix TEXT DEFAULT 'None'");
+                }
+            }
         } catch (SQLException e) {
             AppLogger.error("UserRepositoryImpl SQL error: " + e.getMessage());
         }
@@ -243,6 +260,94 @@ public void updateLastLoginDate(String login) {
                 return rs.getString("theme");
         } catch (SQLException e) { AppLogger.error("UserRepositoryImpl SQL error: " + e.getMessage()); }
         return "Original Dark";
+    }
+
+    @Override
+    public boolean userExists(String login) {
+        String sql = "SELECT 1 FROM users WHERE login = ?";
+        try (Connection conn = getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, login);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
+        } catch (SQLException e) {
+            AppLogger.error("UserRepositoryImpl SQL error: " + e.getMessage());
+        }
+        return false;
+    }
+
+    private void ensurePrefixes(String login) {
+        String sql = "INSERT OR IGNORE INTO user_prefixes(user_login, prefix) VALUES(?, ?)";
+        try (Connection conn = getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
+            for (String prefix : DEFAULT_PREFIXES) {
+                ps.setString(1, login);
+                ps.setString(2, prefix);
+                ps.executeUpdate();
+            }
+        } catch (SQLException e) {
+            AppLogger.error("UserRepositoryImpl SQL error: " + e.getMessage());
+        }
+    }
+
+    @Override
+    public List<String> getUnlockedPrefixes(String login) {
+        ensurePrefixes(login);
+        List<String> result = new ArrayList<>();
+        String sql = "SELECT prefix FROM user_prefixes WHERE user_login = ? ORDER BY rowid";
+        try (Connection conn = getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, login);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) result.add(rs.getString("prefix"));
+            }
+        } catch (SQLException e) {
+            AppLogger.error("UserRepositoryImpl SQL error: " + e.getMessage());
+        }
+        return result;
+    }
+
+    @Override
+    public void unlockPrefix(String login, String prefix) {
+        ensurePrefixes(login);
+        String sql = "INSERT OR IGNORE INTO user_prefixes(user_login, prefix) VALUES(?, ?)";
+        try (Connection conn = getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, login);
+            ps.setString(2, prefix);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            AppLogger.error("UserRepositoryImpl SQL error: " + e.getMessage());
+        }
+    }
+
+    @Override
+    public String getActivePrefix(String login) {
+        ensurePrefixes(login);
+        String sql = "SELECT active_prefix FROM users WHERE login = ?";
+        try (Connection conn = getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, login);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    String prefix = rs.getString("active_prefix");
+                    return prefix == null || prefix.isBlank() ? "None" : prefix;
+                }
+            }
+        } catch (SQLException e) {
+            AppLogger.error("UserRepositoryImpl SQL error: " + e.getMessage());
+        }
+        return "None";
+    }
+
+    @Override
+    public void setActivePrefix(String login, String prefix) {
+        ensurePrefixes(login);
+        if (!getUnlockedPrefixes(login).contains(prefix)) return;
+        String sql = "UPDATE users SET active_prefix = ? WHERE login = ?";
+        try (Connection conn = getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, prefix);
+            ps.setString(2, login);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            AppLogger.error("UserRepositoryImpl SQL error: " + e.getMessage());
+        }
     }
 
     @Override

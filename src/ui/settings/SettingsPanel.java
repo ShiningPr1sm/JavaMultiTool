@@ -110,29 +110,6 @@ public class SettingsPanel extends JPanel {
         changePasswordBtn.addActionListener(e -> openChangePasswordDialog(login));
         UIStyle.styleButton(changePasswordBtn);
 
-        String[] themes = {"Original Dark", "Midnight Blue", "Deep Forest", "Crimson Ember", "Dracula", "Calm Tech", "Night Energy", "Blush Pink"};
-        JComboBox<String> themeBox = new JComboBox<>(themes);
-        UIStyle.styleComboBox(themeBox);
-        themeBox.setSelectedItem(userRepo.getTheme(login));
-        themeBox.addActionListener(e -> {
-            String selected = (String) themeBox.getSelectedItem();
-            userRepo.setTheme(login, selected);
-            assert selected != null;
-            AppLogger.admin("Settings: theme changed to " + selected);
-            java.awt.Window parent = SwingUtilities.getWindowAncestor(this);
-
-            achievementService.complete(login, "chameleon");
-
-            if (StyledDialog.confirmYesNo(parent,
-                    I18n.t("settings.theme.restartPrompt", selected),
-                    I18n.t("settings.language.restartTitle"))) {
-                if (!UpdateApplier.relaunchApp()) {
-                    StyledDialog.show(parent, I18n.t("settings.appliedManual"));
-                    System.exit(0);
-                }
-            }
-        });
-
         JComboBox<String> languageBox = new JComboBox<>(I18n.displayNames());
         UIStyle.styleComboBox(languageBox);
         languageBox.setSelectedItem(I18n.displayName(I18n.currentLanguage()));
@@ -161,7 +138,6 @@ public class SettingsPanel extends JPanel {
         nicknameField.setAlignmentX(Component.LEFT_ALIGNMENT);
         saveNicknameBtn.setAlignmentX(Component.LEFT_ALIGNMENT);
         changePasswordBtn.setAlignmentX(Component.LEFT_ALIGNMENT);
-        themeBox.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         JPanel nicknameBox = new JPanel();
         nicknameBox.setLayout(new BoxLayout(nicknameBox, BoxLayout.Y_AXIS));
@@ -190,10 +166,6 @@ public class SettingsPanel extends JPanel {
 
         nicknameBox.add(btnRow);
         nicknameBox.add(Box.createVerticalStrut(4));
-        themeBox.setPreferredSize(new Dimension(commonWidth, themeBox.getPreferredSize().height));
-        themeBox.setMaximumSize(new Dimension(commonWidth, themeBox.getPreferredSize().height));
-        themeBox.setAlignmentX(Component.LEFT_ALIGNMENT);
-        nicknameBox.add(themeBox);
 
         languageBox.setPreferredSize(new Dimension(commonWidth, languageBox.getPreferredSize().height));
         languageBox.setMaximumSize(new Dimension(commonWidth, languageBox.getPreferredSize().height));

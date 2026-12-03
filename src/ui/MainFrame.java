@@ -9,6 +9,7 @@ import ui.daytab.WorkflowPanel;
 import ui.dailytracker.DailyTrackerPanel;
 import ui.photovideotab.ImageToolsPanel;
 import ui.photovideotab.MediaDownloaderPanel;
+import ui.settings.CustomizationPanel;
 import ui.settings.SettingsPanel;
 
 import ui.components.ExpandableSection;
@@ -88,7 +89,7 @@ public class MainFrame extends JFrame implements AchievementCallback {
                 default -> openTab(key); // also covers "Settings"
             }
         };
-        headerPanel = new HeaderPanel(login, services.levelService(), services.achievementService(), services.authService(), this::openAchievements, this::openNotifications, this::openSettings, this::openWelcome, searchRouter);
+        headerPanel = new HeaderPanel(login, services.levelService(), services.achievementService(), services.authService(), this::openAchievements, this::openNotifications, this::openSettings, this::openCustomization, this::openWelcome, searchRouter);
         add(headerPanel, BorderLayout.NORTH);
         add(createMainContent(), BorderLayout.CENTER);
         add(createFooter(), BorderLayout.SOUTH);
@@ -304,6 +305,19 @@ public class MainFrame extends JFrame implements AchievementCallback {
         openTab("sidebar.notifications");
     }
 
+    private void openCustomization() {
+        if ("Customization".equals(currentTab)) return;
+        contentPanel.removeAll();
+        contentPanel.add(new CustomizationPanel(login, DatabaseProvider.getUserRepository(),
+                services.achievementService(), services.authService(),
+                () -> SwingUtilities.updateComponentTreeUI(this),
+                headerPanel::refreshPrefix), BorderLayout.CENTER);
+        contentPanel.revalidate();
+        contentPanel.repaint();
+        updateTitle("Customization");
+        currentTab = "Customization";
+    }
+
     /** Tabs the openTab switch handles; anything else is not implemented yet. */
     private static final java.util.Set<String> KNOWN_TABS = java.util.Set.of(
             "sidebar.mediaDownloader", "sidebar.birthdayTracker", "sidebar.dailyTracker",
@@ -339,7 +353,8 @@ public class MainFrame extends JFrame implements AchievementCallback {
                     contentPanel.add(workflowPanel, BorderLayout.CENTER);
                 }
             case "sidebar.adminCmd" ->
-                    contentPanel.add(new AdminLogPanel(), BorderLayout.CENTER);
+                    contentPanel.add(new AdminLogPanel(services.levelService(), DatabaseProvider.getUserRepository(),
+                            login, headerPanel::refreshLevelText), BorderLayout.CENTER);
             case "Settings" ->
                     openSettings();
             case "sidebar.imageTools" ->

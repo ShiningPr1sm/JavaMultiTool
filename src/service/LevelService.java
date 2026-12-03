@@ -22,6 +22,10 @@ public class LevelService {
         DatabaseProvider.getLevelRepository().addXP(login, amount);
     }
 
+    public void setXP(String login, int amount) {
+        DatabaseProvider.getLevelRepository().setXP(login, amount);
+    }
+
     public String buildLevelText(String login) {
         var repo = DatabaseProvider.getLevelRepository();
         int lvl = repo.getLevel(login);

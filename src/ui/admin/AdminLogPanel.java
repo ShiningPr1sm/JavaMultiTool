@@ -1,5 +1,8 @@
 package ui.admin;
 
+import db.UserRepository;
+import service.AdminCommandService;
+import service.LevelService;
 import ui.UIStyle;
 import util.AppLogger;
 import util.I18n;
@@ -10,6 +13,10 @@ import javax.swing.text.Style;
 import javax.swing.text.StyleConstants;
 import javax.swing.text.StyledDocument;
 import java.awt.*;
+import java.awt.event.KeyAdapter;
+import java.awt.event.KeyEvent;
+import java.util.ArrayList;
+import java.util.List;
 
 public class AdminLogPanel extends JPanel {
 
@@ -17,7 +24,13 @@ public class AdminLogPanel extends JPanel {
     private static final Color ADM_COLOR = new Color(255, 165, 0);
     private static final Color ERR_COLOR = new Color(255, 110, 110);
 
-    public AdminLogPanel() {
+    private final JTextField commandField = new JTextField();
+    private final List<String> history = new ArrayList<>();
+    private int historyIndex;
+    private final AdminCommandService commandService;
+
+    public AdminLogPanel(LevelService levelService, UserRepository userRepo, String login, Runnable onXpChanged) {
+        commandService = new AdminCommandService(levelService, userRepo, login, onXpChanged);
         setLayout(new BorderLayout());
         setBackground(Color.BLACK);
 
@@ -45,7 +58,50 @@ public class AdminLogPanel extends JPanel {
         UIStyle.styleButton(clearBtn);
         clearBtn.addActionListener(e -> textPane.setText(""));
         clearBtn.setForeground(UIStyle.DEL_BUTTON_COLOR);
-        add(clearBtn, BorderLayout.SOUTH);
+
+        UIStyle.styleTextField(commandField);
+        commandField.setBorder(BorderFactory.createEmptyBorder(4, 8, 4, 8));
+        commandField.setToolTipText(I18n.t("admin.commandHint"));
+        commandField.addActionListener(e -> submitCommand());
+        commandField.addKeyListener(new KeyAdapter() {
+            @Override
+            public void keyPressed(KeyEvent e) {
+                if (history.isEmpty()) return;
+                if (e.getKeyCode() == KeyEvent.VK_UP) {
+                    historyIndex = Math.max(0, historyIndex - 1);
+                    commandField.setText(history.get(historyIndex));
+                } else if (e.getKeyCode() == KeyEvent.VK_DOWN) {
+                    historyIndex = Math.min(history.size(), historyIndex + 1);
+                    commandField.setText(historyIndex == history.size() ? "" : history.get(historyIndex));
+                }
+            }
+        });
+
+        JButton sendBtn = new JButton(I18n.t("admin.send"));
+        UIStyle.styleButton(sendBtn);
+        sendBtn.addActionListener(e -> submitCommand());
+
+        JPanel inputRow = new JPanel(new BorderLayout(8, 0));
+        inputRow.setOpaque(false);
+        inputRow.add(commandField, BorderLayout.CENTER);
+        inputRow.add(sendBtn, BorderLayout.EAST);
+
+        JPanel bottom = new JPanel(new BorderLayout(8, 8));
+        bottom.setOpaque(false);
+        bottom.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
+        bottom.add(clearBtn, BorderLayout.WEST);
+        bottom.add(inputRow, BorderLayout.CENTER);
+        add(bottom, BorderLayout.SOUTH);
+    }
+
+    private void submitCommand() {
+        String command = commandField.getText().trim();
+        if (command.isEmpty()) return;
+        history.add(command);
+        historyIndex = history.size();
+        commandField.setText("");
+        AppLogger.info("> " + command);
+        commandService.execute(command);
     }
 
     private static void appendStyled(JTextPane textPane, String msg) {

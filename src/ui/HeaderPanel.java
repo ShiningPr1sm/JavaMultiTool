@@ -21,7 +21,7 @@ public class HeaderPanel extends JPanel {
     private static final int SIDEBAR_WIDTH = 230;
 
     private final JLabel avatarLabel = new JLabel();
-    private final JLabel prefixLabel = new JLabel();
+    private final JPanel prefixPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 5, 0));
     private final MarqueeLabel nicknameLabel = new MarqueeLabel();
     private final JLabel levelLabel = new JLabel();
     private final JLabel xpPopupLabel = new JLabel();
@@ -32,8 +32,9 @@ public class HeaderPanel extends JPanel {
     private NotificationPanel notificationPanel;
     private final SearchBoxPanel searchBox;
     private final JLabel achievementsLabel;
+    private String nickname = "";
 
-    public HeaderPanel(String login, LevelService levelService, AchievementService achievementService, AuthService authService, Runnable onOpenAchievements, Runnable onOpenNotifications, Runnable onOpenSettings, Runnable onOpenWelcome, Consumer<String> onOpenSearchResult) {
+    public HeaderPanel(String login, LevelService levelService, AchievementService achievementService, AuthService authService, Runnable onOpenAchievements, Runnable onOpenNotifications, Runnable onOpenSettings, Runnable onOpenCustomization, Runnable onOpenWelcome, Consumer<String> onOpenSearchResult) {
         this.login = login;
         this.levelService = levelService;
         this.achievementService = achievementService;
@@ -76,8 +77,8 @@ public class HeaderPanel extends JPanel {
         loginPanel.setAlignmentX(Component.LEFT_ALIGNMENT);
         loginPanel.setPreferredSize(new Dimension(140, 20));
         loginPanel.setMaximumSize(new Dimension(140, 20));
-        prefixLabel.setFont(prefixLabel.getFont().deriveFont(14f));
-        loginPanel.add(prefixLabel, BorderLayout.WEST);
+        prefixPanel.setOpaque(false);
+        loginPanel.add(prefixPanel, BorderLayout.WEST);
         loginPanel.add(nicknameLabel, BorderLayout.CENTER);
         updateLoginLabel(DatabaseProvider.getUserRepository().getNickname(login));
 
@@ -127,6 +128,21 @@ public class HeaderPanel extends JPanel {
         achievementsBtn.setContentAreaFilled(false);
         achievementsBtn.addActionListener(e -> onOpenAchievements.run());
 
+        JButton customizationBtn = new JButton();
+        try {
+            ImageIcon icon = new ImageIcon(Objects.requireNonNull(getClass().getResource("/icons/menu/customization_icon.png")));
+            Image scaled = icon.getImage().getScaledInstance(24, 24, Image.SCALE_SMOOTH);
+            customizationBtn.setIcon(new ImageIcon(scaled));
+        } catch (Exception e) {
+            customizationBtn.setText("\uD83C\uDFA8");
+        }
+        customizationBtn.setToolTipText(I18n.t("header.customization"));
+        customizationBtn.setPreferredSize(new Dimension(40, 40));
+        customizationBtn.setFocusPainted(false);
+        customizationBtn.setBorderPainted(false);
+        customizationBtn.setContentAreaFilled(false);
+        customizationBtn.addActionListener(e -> onOpenCustomization.run());
+
         JButton settingsBtn = new JButton();
         try {
             ImageIcon icon = new ImageIcon(Objects.requireNonNull(getClass().getResource("/icons/menu/settings_icon.png")));
@@ -146,6 +162,7 @@ public class HeaderPanel extends JPanel {
 
         JPanel rightBox = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 12));
         rightBox.setBackground(UIStyle.HEADER_COLOR);
+        rightBox.add(createPlate(customizationBtn));
         rightBox.add(createPlate(achievementsBtn));
         rightBox.add(createPlate(notificationPanel));
         rightBox.add(createPlate(settingsBtn));
@@ -195,6 +212,10 @@ public class HeaderPanel extends JPanel {
         achievementsLabel.setText(buildAchievementsText());
     }
 
+    public void refreshLevelText() {
+        levelLabel.setText(buildLevelText());
+    }
+
     public void showXpGain(int amount) {
         levelLabel.setText(buildLevelText());
         xpPopupLabel.setText("+" + amount + " XP");
@@ -221,20 +242,29 @@ public class HeaderPanel extends JPanel {
     }
 
     private void updateLoginLabel(String nickname) {
-        String roleColor = "#ffffff";
-        String prefix = "";
-        if (authService.isAdmin()) {
-            roleColor = "#c200ff";
-            prefix = I18n.t("header.role.admin");
-        } else if (authService.isTester()) {
-            roleColor = "#64c864";
-            prefix = I18n.t("header.role.tester");
+        this.nickname = nickname == null ? "" : nickname;
+        prefixPanel.removeAll();
+        String active = DatabaseProvider.getUserRepository().getActivePrefix(login);
+        if (active != null && !active.isBlank() && !"None".equals(active)) {
+            String color = switch (active) {
+                case "Admin" -> "#c200ff";
+                case "Tester" -> "#64c864";
+                default -> "#" + Integer.toHexString(UIStyle.ACCENT_COLOR.getRGB() & 0xFFFFFF);
+            };
+            addPrefix(active, color);
         }
+        prefixPanel.revalidate();
+        prefixPanel.repaint();
+        nicknameLabel.setText(this.nickname);
+    }
 
-        prefixLabel.setText(prefix.isEmpty()
-                ? ""
-                : "<html><b style='color:" + roleColor + "'>" + prefix + "</b></html>");
-        nicknameLabel.setText(nickname);
+    private void addPrefix(String text, String color) {
+        JLabel label = new JLabel("<html><b style='color:" + color + "; font-size:11px'>" + text + "</b></html>");
+        prefixPanel.add(label);
+    }
+
+    public void refreshPrefix() {
+        updateLoginLabel(nickname);
     }
 
     private static final class MarqueeLabel extends JComponent {

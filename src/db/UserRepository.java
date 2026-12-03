@@ -2,6 +2,7 @@ package db;
 
 import java.sql.Connection;
 import java.sql.SQLException;
+import java.util.List;
 
 public interface UserRepository {
     Connection getConnection() throws SQLException;
@@ -19,6 +20,11 @@ public interface UserRepository {
     String getAutoLoginUser();
     void setTheme(String login, String themeName);
     String getTheme(String login);
+    boolean userExists(String login);
+    List<String> getUnlockedPrefixes(String login);
+    void unlockPrefix(String login, String prefix);
+    String getActivePrefix(String login);
+    void setActivePrefix(String login, String prefix);
     void setCloseToTray(String login, boolean enabled);
     boolean isCloseToTrayEnabled(String login);
 }
