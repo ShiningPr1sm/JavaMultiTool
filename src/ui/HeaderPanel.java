@@ -72,7 +72,7 @@ public class HeaderPanel extends JPanel {
         textBox.setLayout(new BoxLayout(textBox, BoxLayout.Y_AXIS));
         textBox.setBackground(UIStyle.SIDE_BOX);
 
-        JPanel loginPanel = new JPanel(new BorderLayout(4, 0));
+        JPanel loginPanel = new JPanel(new BorderLayout(0, 0));
         loginPanel.setOpaque(false);
         loginPanel.setAlignmentX(Component.LEFT_ALIGNMENT);
         loginPanel.setPreferredSize(new Dimension(140, 20));
@@ -245,7 +245,9 @@ public class HeaderPanel extends JPanel {
         this.nickname = nickname == null ? "" : nickname;
         prefixPanel.removeAll();
         String active = DatabaseProvider.getUserRepository().getActivePrefix(login);
-        if (active != null && !active.isBlank() && !"None".equals(active)) {
+        boolean hasPrefix = active != null && !active.isBlank() && !"None".equals(active);
+        prefixPanel.setVisible(hasPrefix);
+        if (hasPrefix) {
             String color = switch (active) {
                 case "Admin" -> "#c200ff";
                 case "Tester" -> "#64c864";
@@ -347,6 +349,8 @@ public class HeaderPanel extends JPanel {
             if (text.isEmpty()) return;
             Graphics2D g2 = (Graphics2D) g.create();
             g2.setClip(0, 0, getWidth(), getHeight());
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
             g2.setColor(getForeground());
             g2.setFont(getFont());
             FontMetrics fm = g2.getFontMetrics();

@@ -12,17 +12,11 @@ import ui.UIStyle;
 import util.AppLogger;
 import util.ConfigManager;
 import util.I18n;
-import util.JavaFxFileChooser;
 
-import javafx.stage.FileChooser;
-
-import javax.imageio.ImageIO;
 import javax.swing.*;
 import java.awt.*;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
-import java.awt.image.BufferedImage;
-import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URI;
@@ -66,35 +60,6 @@ public class SettingsPanel extends JPanel {
         JPanel userInfoPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 30, 0));
         userInfoPanel.setBackground(UIStyle.BG_COLOR);
         userInfoPanel.setAlignmentX(Component.LEFT_ALIGNMENT);
-
-        JLabel avatarLabel = new JLabel();
-        avatarLabel.setPreferredSize(new Dimension(150, 150));
-        avatarLabel.setMaximumSize(new Dimension(150, 150));
-        avatarLabel.setOpaque(true);
-        avatarLabel.setBackground(Color.GRAY);
-        updateAvatarImage(avatarLabel);
-
-        JButton changeAvatarBtn = new JButton(I18n.t("settings.changeAvatar"));
-        changeAvatarBtn.addActionListener(e -> chooseAvatar(mainFrame, avatarLabel));
-        UIStyle.styleButton(changeAvatarBtn);
-        changeAvatarBtn.setPreferredSize(new Dimension(avatarLabel.getPreferredSize().width, changeAvatarBtn.getPreferredSize().height));
-        changeAvatarBtn.setMaximumSize(new Dimension(avatarLabel.getPreferredSize().width, changeAvatarBtn.getPreferredSize().height));
-
-        JButton deleteAvatarBtn = new JButton(I18n.t("settings.deleteAvatar"));
-        deleteAvatarBtn.addActionListener(e -> deleteAvatar(mainFrame, avatarLabel));
-        UIStyle.styleButton(deleteAvatarBtn);
-        deleteAvatarBtn.setForeground(UIStyle.DEL_BUTTON_COLOR);
-        deleteAvatarBtn.setPreferredSize(new Dimension(avatarLabel.getPreferredSize().width, deleteAvatarBtn.getPreferredSize().height));
-        deleteAvatarBtn.setMaximumSize(new Dimension(avatarLabel.getPreferredSize().width, deleteAvatarBtn.getPreferredSize().height));
-
-        JPanel avatarBox = new JPanel();
-        avatarBox.setLayout(new BoxLayout(avatarBox, BoxLayout.Y_AXIS));
-        avatarBox.setBackground(UIStyle.BG_COLOR);
-        avatarBox.add(avatarLabel);
-        avatarBox.add(Box.createVerticalStrut(6));
-        avatarBox.add(changeAvatarBtn);
-        avatarBox.add(Box.createVerticalStrut(6));
-        avatarBox.add(deleteAvatarBtn);
 
         JLabel nicknameLabel = new JLabel(I18n.t("settings.nickname"));
         nicknameLabel.setForeground(Color.WHITE);
@@ -173,7 +138,6 @@ public class SettingsPanel extends JPanel {
         nicknameBox.add(Box.createVerticalStrut(4));
         nicknameBox.add(languageBox);
 
-        userInfoPanel.add(avatarBox);
         userInfoPanel.add(nicknameBox);
 
         JLabel publicIpLabel = toggleLabel(I18n.t("settings.ipPublic") + " ***.***.***.***",
@@ -429,47 +393,6 @@ public class SettingsPanel extends JPanel {
         }
     }
 
-    private void chooseAvatar(MainFrame mainFrame, JLabel avatarLabel) {
-        File selected = JavaFxFileChooser.openFile("Choose an image",
-                new FileChooser.ExtensionFilter(
-                        "Images", "*.jpg", "*.jpeg", "*.png", "*.bmp", "*.gif"
-                )
-        );
-
-        if (selected == null) return;
-
-        try {
-            BufferedImage img = ImageIO.read(selected);
-            if (img != null) {
-                BufferedImage cropped = AvatarCropperDialog.showCropDialog(this, img);
-                if (cropped != null) {
-                    BufferedImage resized = new BufferedImage(150, 150, BufferedImage.TYPE_INT_ARGB);
-                    Graphics2D g2d = resized.createGraphics();
-                    g2d.drawImage(cropped.getScaledInstance(150, 150, Image.SCALE_SMOOTH), 0, 0, null);
-                    g2d.dispose();
-                    String avatarPath = util.AppPaths.avatarFile(login);
-                    if (avatarPath == null) return;
-                    File avatarFile = new File(avatarPath);
-                    File avatarDir = avatarFile.getParentFile();
-                    if (avatarDir != null && !avatarDir.exists()) avatarDir.mkdirs();
-                    ImageIO.write(resized, "png", avatarFile);
-                    updateAvatarImage(avatarLabel);
-
-                    if (avatarFile.exists()) {
-                        ImageIcon icon = new ImageIcon(avatarFile.getAbsolutePath());
-                        Image scaledImageAvatar = icon.getImage().getScaledInstance(55, 55, Image.SCALE_SMOOTH);
-                        ImageIcon scaledIcon = new ImageIcon(scaledImageAvatar);
-                        mainFrame.updateAvatarImage(scaledIcon);
-                    }
-                    AppLogger.info("Settings: avatar updated for " + login);
-                }
-            }
-        } catch (IOException ex) {
-            AppLogger.error("Settings: failed to load image - " + ex.getMessage());
-            StyledDialog.show(SwingUtilities.getWindowAncestor(this), I18n.t("settings.avatarFailed"));
-        }
-    }
-
     private void updateNickname(MainFrame mainFrame, String login, String nickname) {
         if (!nickname.isEmpty()) {
             try (Connection conn = userRepo.getConnection();
@@ -557,45 +480,4 @@ public class SettingsPanel extends JPanel {
         }
     }
 
-    private void updateAvatarImage(JLabel label) {
-        String avatarPath = util.AppPaths.avatarFile(login);
-        if (avatarPath != null) {
-            File avatarFile = new File(avatarPath);
-            if (avatarFile.exists()) {
-                try {
-                    BufferedImage img = ImageIO.read(avatarFile);
-                    ImageIcon icon = new ImageIcon(img.getScaledInstance(150, 150, Image.SCALE_SMOOTH));
-                    label.setIcon(icon);
-                    label.setText("");
-                } catch (IOException e) {
-                    AppLogger.error("SettingsPanel: failed to update avatar image: " + e.getMessage());
-                }
-                return;
-            }
-        }
-        java.net.URL defaultUrl = getClass().getResource("/icons/settings/default_avatar.png");
-        if (defaultUrl != null) {
-            ImageIcon defaultIcon = new ImageIcon(defaultUrl);
-            Image scaled = defaultIcon.getImage().getScaledInstance(150, 150, Image.SCALE_SMOOTH);
-            label.setIcon(new ImageIcon(scaled));
-            label.setText("");
-        }
-    }
-
-    private void deleteAvatar(MainFrame mainFrame, JLabel avatarLabel) {
-        String avatarPath = util.AppPaths.avatarFile(login);
-        if (avatarPath != null) {
-            File avatarFile = new File(avatarPath);
-            if (avatarFile.exists() && avatarFile.delete()) {
-                AppLogger.info("SettingsPanel: avatar deleted for " + login);
-            }
-        }
-        updateAvatarImage(avatarLabel);
-        java.net.URL defaultUrl = getClass().getResource("/icons/settings/default_avatar.png");
-        if (defaultUrl != null) {
-            ImageIcon defaultIcon = new ImageIcon(defaultUrl);
-            Image scaled = defaultIcon.getImage().getScaledInstance(55, 55, Image.SCALE_SMOOTH);
-            mainFrame.updateAvatarImage(new ImageIcon(scaled));
-        }
-    }
 }

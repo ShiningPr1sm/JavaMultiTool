@@ -308,7 +308,7 @@ public class MainFrame extends JFrame implements AchievementCallback {
     private void openCustomization() {
         if ("Customization".equals(currentTab)) return;
         contentPanel.removeAll();
-        contentPanel.add(new CustomizationPanel(login, DatabaseProvider.getUserRepository(),
+        contentPanel.add(new CustomizationPanel(this, login, DatabaseProvider.getUserRepository(),
                 services.achievementService(), services.authService(),
                 () -> SwingUtilities.updateComponentTreeUI(this),
                 headerPanel::refreshPrefix), BorderLayout.CENTER);
