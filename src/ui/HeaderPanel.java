@@ -245,6 +245,10 @@ public class HeaderPanel extends JPanel {
         this.nickname = nickname == null ? "" : nickname;
         prefixPanel.removeAll();
         String active = DatabaseProvider.getUserRepository().getActivePrefix(login);
+        if (!authService.canUsePrefix(active)) {
+            DatabaseProvider.getUserRepository().setActivePrefix(login, "None");
+            active = "None";
+        }
         boolean hasPrefix = active != null && !active.isBlank() && !"None".equals(active);
         prefixPanel.setVisible(hasPrefix);
         if (hasPrefix) {

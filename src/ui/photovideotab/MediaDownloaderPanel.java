@@ -2,6 +2,7 @@ package ui.photovideotab;
 
 import service.AchievementService;
 import service.MediaDownloadService;
+import ui.components.StyledComboBox;
 import ui.StyledDialog;
 import ui.UIStyle;
 import util.AppLogger;
@@ -117,20 +118,11 @@ public class MediaDownloaderPanel extends JPanel {
         JPanel controls = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 0));
         controls.setBackground(UIStyle.BG_COLOR);
 
-        formatBox = new JComboBox<>(new String[]{
+        formatBox = new StyledComboBox<>(new String[]{
                 "Video + Audio",
                 "Video only (muted)",
                 "Audio only (mp3)"
-        });
-        UIStyle.styleComboBox(formatBox);
-        formatBox.setRenderer(new DefaultListCellRenderer() {
-            @Override
-            public Component getListCellRendererComponent(JList<?> list, Object value, int index,
-                                                          boolean isSelected, boolean cellHasFocus) {
-                super.getListCellRendererComponent(list, identityOrT((String) value), index, isSelected, cellHasFocus);
-                return this;
-            }
-        });
+        }, value -> identityOrT((String) value));
         formatBox.setPreferredSize(new Dimension(160, 30));
 
         downloadButton = new JButton(I18n.t("common.download"));
@@ -156,16 +148,8 @@ public class MediaDownloaderPanel extends JPanel {
             AppLogger.info("Media download cancelled by user");
         });
 
-        browserComboBox = new JComboBox<>(new String[]{"None", "Firefox", "Chrome", "Edge", "Opera", "Brave"});
-        UIStyle.styleComboBox(browserComboBox);
-        browserComboBox.setRenderer(new DefaultListCellRenderer() {
-            @Override
-            public Component getListCellRendererComponent(JList<?> list, Object value, int index,
-                                                          boolean isSelected, boolean cellHasFocus) {
-                super.getListCellRendererComponent(list, identityOrT((String) value), index, isSelected, cellHasFocus);
-                return this;
-            }
-        });
+        browserComboBox = new StyledComboBox<>(new String[]{"None", "Firefox", "Chrome", "Edge", "Opera", "Brave"},
+                value -> identityOrT((String) value));
         browserComboBox.setPreferredSize(new Dimension(100, 30));
 
         emergencyBox = new JCheckBox(I18n.t("media.emergency"));

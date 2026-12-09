@@ -19,6 +19,8 @@ import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
 import java.net.URL;
+import java.util.ArrayList;
+import java.util.List;
 
 public class CustomizationPanel extends JPanel {
     private static final String[] THEMES = {
@@ -46,23 +48,47 @@ public class CustomizationPanel extends JPanel {
         GridBagConstraints c = new GridBagConstraints();
         c.anchor = GridBagConstraints.WEST;
 
-        // --- Столбец 0: Profile Prefixes ---
         c.gridx = 0;
         c.gridy = 0;
-        c.insets = new Insets(4, 4, 12, 24); // Отступ 24px справа до следующего столбца
+        c.insets = new Insets(4, 4, 12, 24);
         JLabel prefixLabel = new JLabel(I18n.t("customization.prefixes.label"));
         prefixLabel.setForeground(UIStyle.TEXT_COLOR);
         content.add(prefixLabel, c);
 
-        if (authService.isAdmin()) {
-            userRepo.unlockPrefix(login, "Admin");
-            userRepo.unlockPrefix(login, "Tester");
-        } else if (authService.isTester()) {
-            userRepo.unlockPrefix(login, "Tester");
+        List<String> prefixes = new ArrayList<>(userRepo.getUnlockedPrefixes(login));
+        prefixes.removeIf(authService::isRolePrefix);
+        for (String rolePrefix : authService.rolePrefixes()) {
+            if (!prefixes.contains(rolePrefix)) prefixes.add(rolePrefix);
         }
-        JComboBox<String> prefixBox = new JComboBox<>(userRepo.getUnlockedPrefixes(login).toArray(String[]::new));
+        JComboBox<String> prefixBox = new JComboBox<>(prefixes.toArray(String[]::new));
         UIStyle.styleComboBox(prefixBox);
-        prefixBox.setSelectedItem(userRepo.getActivePrefix(login));
+        String nicknamePreview = userRepo.getNickname(login);
+        prefixBox.setRenderer(new DefaultListCellRenderer() {
+            @Override
+            public Component getListCellRendererComponent(JList<?> list, Object value, int index,
+                                                          boolean isSelected, boolean cellHasFocus) {
+                JLabel label = (JLabel) super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
+                label.setOpaque(true);
+                label.setBackground(isSelected ? UIStyle.BUTTON_HOVER : UIStyle.BUTTON_BG);
+                label.setForeground(UIStyle.TEXT_COLOR);
+                String prefix = value == null ? "" : value.toString();
+                String color = switch (prefix) {
+                    case "Admin" -> "#c200ff";
+                    case "Tester" -> "#64c864";
+                    case "None" -> "#" + Integer.toHexString(UIStyle.TEXT_COLOR.getRGB() & 0xFFFFFF);
+                    default -> "#" + Integer.toHexString(UIStyle.ACCENT_COLOR.getRGB() & 0xFFFFFF);
+                };
+                String prefixHtml = "None".equals(prefix)
+                        ? ""
+                        : "<b style='color:" + color + "; font-size:11px'>" + prefix + "</b> ";
+                label.setText("<html>" + prefixHtml
+                        + "<span style='font-size:11px'>" + escapeHtml(nicknamePreview) + "</span></html>");
+                return label;
+            }
+        });
+        prefixBox.setPrototypeDisplayValue("Admin " + nicknamePreview);
+        String activePrefix = userRepo.getActivePrefix(login);
+        prefixBox.setSelectedItem(authService.canUsePrefix(activePrefix) ? activePrefix : "None");
         prefixBox.addActionListener(e -> {
             String selected = (String) prefixBox.getSelectedItem();
             if (selected == null) return;
@@ -73,11 +99,10 @@ public class CustomizationPanel extends JPanel {
         c.fill = GridBagConstraints.HORIZONTAL;
         content.add(prefixBox, c);
 
-        // --- Столбец 1: Color Theme ---
         c.gridx = 1;
         c.gridy = 0;
         c.fill = GridBagConstraints.NONE;
-        c.insets = new Insets(4, 4, 12, 4); // Такие же верхние и нижние отступы, как у prefixLabel
+        c.insets = new Insets(4, 4, 12, 4);
         JLabel themeLabel = new JLabel(I18n.t("customization.themes.label"));
         themeLabel.setForeground(UIStyle.TEXT_COLOR);
         content.add(themeLabel, c);
@@ -99,7 +124,6 @@ public class CustomizationPanel extends JPanel {
         c.fill = GridBagConstraints.HORIZONTAL;
         content.add(themeBox, c);
 
-        // Распорка, чтобы оба столбца остались прижаты влево и вверх
         GridBagConstraints spacer = new GridBagConstraints();
         spacer.gridx = 2;
         spacer.gridy = 2;
@@ -112,6 +136,10 @@ public class CustomizationPanel extends JPanel {
         add(avatarBox);
         add(Box.createHorizontalStrut(30));
         add(content);
+    }
+
+    private static String escapeHtml(String text) {
+        return text == null ? "" : text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
     }
 
     private JPanel buildAvatarBox() {

@@ -7,6 +7,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.security.MessageDigest;
 import java.util.Base64;
+import java.util.List;
 
 public class AuthService {
     private static final String HASH_ADMIN = "qTT3k5tq6r56wTLec/QmvVSIGsaYMof9MltnvpJG78k=";
@@ -54,6 +55,21 @@ public class AuthService {
 
     public boolean isTester() {
         return currentRole == Role.TESTER || currentRole == Role.ADMIN;
+    }
+
+    public boolean isRolePrefix(String prefix) {
+        return "Admin".equals(prefix) || "Tester".equals(prefix);
+    }
+
+    public List<String> rolePrefixes() {
+        if (isAdmin()) return List.of("Admin", "Tester");
+        if (isTester()) return List.of("Tester");
+        return List.of();
+    }
+
+    public boolean canUsePrefix(String prefix) {
+        if (!isRolePrefix(prefix)) return true;
+        return "Admin".equals(prefix) ? isAdmin() : isTester();
     }
 
     public String hash(String input) throws Exception {
