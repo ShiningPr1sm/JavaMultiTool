@@ -4,19 +4,22 @@ import db.UserRepository;
 import util.AppLogger;
 
 import java.util.Locale;
+import java.util.function.IntConsumer;
 
 public class AdminCommandService {
     private final LevelService levelService;
     private final UserRepository userRepo;
     private final String currentLogin;
     private final Runnable onCurrentUserXpChanged;
+    private final IntConsumer onXpAnimation;
 
-    public AdminCommandService(LevelService levelService, UserRepository userRepo,
-                               String currentLogin, Runnable onCurrentUserXpChanged) {
+    public AdminCommandService(LevelService levelService, UserRepository userRepo, String currentLogin,
+                               Runnable onCurrentUserXpChanged, IntConsumer onXpAnimation) {
         this.levelService = levelService;
         this.userRepo = userRepo;
         this.currentLogin = currentLogin;
         this.onCurrentUserXpChanged = onCurrentUserXpChanged;
+        this.onXpAnimation = onXpAnimation;
     }
 
     public void execute(String line) {
@@ -27,12 +30,21 @@ public class AdminCommandService {
             logHelp();
             return;
         }
-        if (!"exp".equalsIgnoreCase(parts[0]) || parts.length != 4) {
+        if (!"exp".equalsIgnoreCase(parts[0]) || parts.length < 4 || parts.length > 5) {
             AppLogger.error("Error: Unknown or malformed command. Type 'help' for available commands.");
             return;
         }
 
+        boolean animate = parts.length == 5;
+        if (animate && !"-a".equalsIgnoreCase(parts[4])) {
+            AppLogger.error("Error: Unknown option '" + parts[4] + "'. Type 'help' for available commands.");
+            return;
+        }
         String action = parts[1].toLowerCase(Locale.ROOT);
+        if (animate && !"add".equals(action)) {
+            AppLogger.error("Error: Option '-a' is only available for 'exp add'.");
+            return;
+        }
         String login = parts[2];
         int amount;
         try {
@@ -65,13 +77,16 @@ public class AdminCommandService {
         levelService.setXP(login, updated);
         int level = levelService.calculateLevel(updated);
         AppLogger.info("Updated XP for user '" + login + "': " + updated + " XP (Level " + level + ")");
-        if (login.equals(currentLogin)) onCurrentUserXpChanged.run();
+        if (login.equals(currentLogin)) {
+            onCurrentUserXpChanged.run();
+            if (animate) onXpAnimation.accept(amount);
+        }
     }
 
     private void logHelp() {
         AppLogger.info("Available commands:");
         AppLogger.info("  help");
-        AppLogger.info("  exp add <username> <amount>");
+        AppLogger.info("  exp add <username> <amount> [-a]");
         AppLogger.info("  exp remove <username> <amount>");
         AppLogger.info("  exp set <username> <amount>");
     }

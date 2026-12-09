@@ -17,6 +17,7 @@ import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.IntConsumer;
 
 public class AdminLogPanel extends JPanel {
 
@@ -29,8 +30,9 @@ public class AdminLogPanel extends JPanel {
     private int historyIndex;
     private final AdminCommandService commandService;
 
-    public AdminLogPanel(LevelService levelService, UserRepository userRepo, String login, Runnable onXpChanged) {
-        commandService = new AdminCommandService(levelService, userRepo, login, onXpChanged);
+    public AdminLogPanel(LevelService levelService, UserRepository userRepo, String login,
+                         Runnable onXpChanged, IntConsumer onXpAnimation) {
+        commandService = new AdminCommandService(levelService, userRepo, login, onXpChanged, onXpAnimation);
         setLayout(new BorderLayout());
         setBackground(Color.BLACK);
 

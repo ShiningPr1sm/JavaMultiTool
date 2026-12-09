@@ -21,7 +21,7 @@ public class HeaderPanel extends JPanel {
     private static final int SIDEBAR_WIDTH = 230;
 
     private final JLabel avatarLabel = new JLabel();
-    private final JPanel prefixPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 5, 0));
+    private final JPanel prefixPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
     private final MarqueeLabel nicknameLabel = new MarqueeLabel();
     private final JLabel levelLabel = new JLabel();
     private final JLabel xpPopupLabel = new JLabel();
@@ -72,7 +72,7 @@ public class HeaderPanel extends JPanel {
         textBox.setLayout(new BoxLayout(textBox, BoxLayout.Y_AXIS));
         textBox.setBackground(UIStyle.SIDE_BOX);
 
-        JPanel loginPanel = new JPanel(new BorderLayout(0, 0));
+        JPanel loginPanel = new JPanel(new BorderLayout(5, 0));
         loginPanel.setOpaque(false);
         loginPanel.setAlignmentX(Component.LEFT_ALIGNMENT);
         loginPanel.setPreferredSize(new Dimension(140, 20));
@@ -92,10 +92,12 @@ public class HeaderPanel extends JPanel {
         levelLabel.setText(buildLevelText());
         levelLabel.setFont(levelLabel.getFont().deriveFont(11f));
         levelLabel.setForeground(Color.LIGHT_GRAY);
+        levelLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         achievementsLabel = new JLabel(buildAchievementsText());
         achievementsLabel.setFont(achievementsLabel.getFont().deriveFont(11f));
         achievementsLabel.setForeground(Color.LIGHT_GRAY);
+        achievementsLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         textBox.add(loginPanel);
         textBox.add(levelLabel);
@@ -265,6 +267,7 @@ public class HeaderPanel extends JPanel {
     }
 
     private void addPrefix(String text, String color) {
+        if (prefixPanel.getComponentCount() > 0) prefixPanel.add(Box.createHorizontalStrut(5));
         JLabel label = new JLabel("<html><b style='color:" + color + "; font-size:11px'>" + text + "</b></html>");
         prefixPanel.add(label);
     }

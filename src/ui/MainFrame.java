@@ -354,7 +354,7 @@ public class MainFrame extends JFrame implements AchievementCallback {
                 }
             case "sidebar.adminCmd" ->
                     contentPanel.add(new AdminLogPanel(services.levelService(), DatabaseProvider.getUserRepository(),
-                            login, headerPanel::refreshLevelText), BorderLayout.CENTER);
+                            login, headerPanel::refreshLevelText, headerPanel::showXpGain), BorderLayout.CENTER);
             case "Settings" ->
                     openSettings();
             case "sidebar.imageTools" ->

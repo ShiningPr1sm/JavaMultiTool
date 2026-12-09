@@ -57,9 +57,10 @@ public class SettingsPanel extends JPanel {
 
         setBorder(BorderFactory.createEmptyBorder(30, 40, 30, 40));
 
-        JPanel userInfoPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 30, 0));
+        JPanel userInfoPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
         userInfoPanel.setBackground(UIStyle.BG_COLOR);
         userInfoPanel.setAlignmentX(Component.LEFT_ALIGNMENT);
+        userInfoPanel.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 0));
 
         JLabel nicknameLabel = new JLabel(I18n.t("settings.nickname"));
         nicknameLabel.setForeground(Color.WHITE);
@@ -107,6 +108,7 @@ public class SettingsPanel extends JPanel {
         JPanel nicknameBox = new JPanel();
         nicknameBox.setLayout(new BoxLayout(nicknameBox, BoxLayout.Y_AXIS));
         nicknameBox.setBackground(UIStyle.BG_COLOR);
+        nicknameBox.setAlignmentX(Component.LEFT_ALIGNMENT);
         nicknameBox.add(Box.createVerticalStrut(4));
         nicknameBox.add(nicknameLabel);
         nicknameBox.add(Box.createVerticalStrut(4));

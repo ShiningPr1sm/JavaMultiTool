@@ -87,6 +87,10 @@ public class CustomizationPanel extends JPanel {
             }
         });
         prefixBox.setPrototypeDisplayValue("Admin " + nicknamePreview);
+        Dimension comboSize = new Dimension(220, 30);
+        prefixBox.setPreferredSize(comboSize);
+        prefixBox.setMinimumSize(comboSize);
+        prefixBox.setMaximumSize(comboSize);
         String activePrefix = userRepo.getActivePrefix(login);
         prefixBox.setSelectedItem(authService.canUsePrefix(activePrefix) ? activePrefix : "None");
         prefixBox.addActionListener(e -> {
@@ -109,6 +113,9 @@ public class CustomizationPanel extends JPanel {
 
         JComboBox<String> themeBox = new JComboBox<>(THEMES);
         UIStyle.styleComboBox(themeBox);
+        themeBox.setPreferredSize(comboSize);
+        themeBox.setMinimumSize(comboSize);
+        themeBox.setMaximumSize(comboSize);
         themeBox.setSelectedItem(userRepo.getTheme(login));
         themeBox.addActionListener(e -> {
             String selected = (String) themeBox.getSelectedItem();
