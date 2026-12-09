@@ -46,53 +46,40 @@ public class PurchasesPanel extends JPanel {
         setBackground(UIStyle.BG_COLOR);
         setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));
 
-        JPanel form = new JPanel(new GridBagLayout());
-        form.setOpaque(false);
-        GridBagConstraints c = new GridBagConstraints();
-        c.gridx = 0;
-        c.gridy = 0;
-        c.anchor = GridBagConstraints.WEST;
-        c.insets = new Insets(4, 5, 4, 5);
-
-        form.add(label(I18n.t("daily.date")), c);
-        c.gridx = 1;
-        dateField = new JTextField(10);
-        UIStyle.styleTextField(dateField);
+        dateField = field(10);
         dateField.setText(DateUtils.todayDisplay());
-        form.add(dateField, c);
+        itemField = field(12);
+        priceField = field(10);
 
-        c.gridx = 2;
-        form.add(label(I18n.t("purchases.item")), c);
-        c.gridx = 3;
-        c.gridwidth = 2;
-        itemField = new JTextField(15);
-        UIStyle.styleTextField(itemField);
-        form.add(itemField, c);
+        JLabel itemLabel = label(I18n.t("purchases.item"));
+        JLabel currencyLabel = label(I18n.t("catalog.col.currency") + ":");
+        int sharedLabelWidth = Math.max(itemLabel.getPreferredSize().width, currencyLabel.getPreferredSize().width);
+        Dimension sharedLabelSize = new Dimension(sharedLabelWidth, itemLabel.getPreferredSize().height);
+        itemLabel.setPreferredSize(sharedLabelSize);
+        itemLabel.setMinimumSize(sharedLabelSize);
+        currencyLabel.setPreferredSize(sharedLabelSize);
+        currencyLabel.setMinimumSize(sharedLabelSize);
 
-        c.gridx = 5;
-        c.gridwidth = 1;
-        form.add(label(I18n.t("catalog.price")), c);
-        c.gridx = 6;
-        priceField = new JTextField(9);
-        UIStyle.styleTextField(priceField);
-        form.add(priceField, c);
+        JLabel priceLabel = label(I18n.t("catalog.price"));
+        Dimension priceLabelSize = new Dimension(140, priceLabel.getPreferredSize().height);
+        priceLabel.setPreferredSize(priceLabelSize);
+        priceLabel.setMinimumSize(priceLabelSize);
 
-        c.gridx = 7;
         currencyBox = new JComboBox<>(CURRENCIES);
         UIStyle.styleComboBox(currencyBox);
         currencyBox.setSelectedItem("EUR");
-        currencyBox.setPreferredSize(new Dimension(100, 32));
-        form.add(currencyBox, c);
+        Dimension currencySize = new Dimension(itemField.getPreferredSize().width, 32);
+        currencyBox.setPreferredSize(currencySize);
+        currencyBox.setMinimumSize(currencySize);
 
-        c.gridx = 8;
         JButton addBtn = new JButton(I18n.t("common.add"));
         UIStyle.styleButton(addBtn);
         addBtn.addActionListener(e -> addPurchase());
-        form.add(addBtn, c);
 
-        c.gridy = 1;
-        c.gridx = 0;
-        form.add(label(I18n.t("nutrition.fromCatalog")), c);
+        includeCalBox = new JCheckBox(I18n.t("purchases.includeCal"));
+        UIStyle.styleCheckbox(includeCalBox);
+        includeCalBox.setEnabled(false);
+
         catalogBox = new JComboBox<>();
         UIStyle.styleComboBox(catalogBox);
         catalogBox.setPreferredSize(new Dimension(460, 30));
@@ -116,17 +103,51 @@ public class PurchasesPanel extends JPanel {
             }
         });
         catalogBox.addActionListener(e -> onCatalogSelected());
-        c.gridx = 1;
-        c.gridwidth = 8;
-        form.add(catalogBox, c);
 
-        includeCalBox = new JCheckBox(I18n.t("purchases.includeCal"));
-        UIStyle.styleCheckbox(includeCalBox);
-        includeCalBox.setEnabled(false);
+        JButton weightedBtn = new JButton(I18n.t("nutrition.weightedButton"));
+        UIStyle.styleButton(weightedBtn);
+        weightedBtn.addActionListener(e -> openWeightedDialog());
+
+        JPanel form = new JPanel(new GridBagLayout());
+        form.setOpaque(false);
+        GridBagConstraints c = new GridBagConstraints();
+        c.anchor = GridBagConstraints.WEST;
+        c.insets = new Insets(4, 5, 4, 5);
+
+        c.gridy = 0;
+        c.gridx = 0; form.add(label(I18n.t("daily.date")), c);
+        c.gridx = 1; form.add(dateField, c);
+        c.gridx = 2; form.add(itemLabel, c);
+        c.gridx = 3; form.add(itemField, c);
+        c.gridx = 4; form.add(addBtn, c);
+
+        c.gridy = 1;
+        c.gridx = 0; form.add(priceLabel, c);
+        c.gridx = 1; form.add(priceField, c);
+        c.gridx = 2; form.add(currencyLabel, c);
+        c.gridx = 3; form.add(currencyBox, c);
+
         c.gridy = 2;
-        c.gridx = 1;
+        c.gridx = 0;
+        c.gridwidth = 2;
         form.add(includeCalBox, c);
         c.gridwidth = 1;
+
+        c.gridy = 3;
+        c.gridx = 0; form.add(label(I18n.t("nutrition.fromCatalog")), c);
+        c.gridx = 1;
+        c.gridwidth = 4;
+        form.add(catalogBox, c);
+        c.gridwidth = 1;
+        c.gridx = 5; form.add(weightedBtn, c);
+
+        JPanel filler = new JPanel();
+        filler.setOpaque(false);
+        c.gridy = 0;
+        c.gridx = 5;
+        c.weightx = 1.0;
+        c.fill = GridBagConstraints.HORIZONTAL;
+        form.add(filler, c);
 
         model = new DefaultTableModel(new String[]{I18n.t("purchases.col.item"), I18n.t("catalog.col.price"), I18n.t("catalog.col.currency")}, 0) {
             @Override
@@ -170,6 +191,30 @@ public class PurchasesPanel extends JPanel {
 
         reloadCatalog();
         refreshTable();
+    }
+
+    private void openWeightedDialog() {
+        ProductEntry p = (ProductEntry) catalogBox.getSelectedItem();
+        if (p == null) {
+            StyledDialog.show(SwingUtilities.windowForComponent(this), I18n.t("nutrition.weighted.errProduct"));
+            return;
+        }
+        if (p.calories() == null) {
+            StyledDialog.show(SwingUtilities.windowForComponent(this), I18n.t("nutrition.weighted.errNoCalories"));
+            return;
+        }
+        String dateISO = validDateISO();
+        if (dateISO == null) return;
+
+        WeightedEntryDialog.Result r = WeightedEntryDialog.show(SwingUtilities.windowForComponent(this), p);
+        if (r == null || r.price() == null) return;
+        String currency = p.currency() != null ? p.currency() : (String) currencyBox.getSelectedItem();
+        int purchaseId = repo.addPurchase(dateISO, p.name(), r.price(), currency);
+        nutritionRepo.addFoodLinked(dateISO, p.name(), r.calories(), purchaseId);
+        AppLogger.info("Purchases: weighed '" + p.name() + "' " + r.weight()
+                + "g = " + r.calories() + " kcal, " + r.price() + " " + currency + " for " + dateISO);
+        refreshTable();
+        notifyChanged();
     }
 
     private void addPurchase() {
@@ -312,6 +357,13 @@ public class PurchasesPanel extends JPanel {
         } catch (Exception e) {
             return null;
         }
+    }
+
+    private JTextField field(int columns) {
+        JTextField f = new JTextField(columns);
+        UIStyle.styleTextField(f);
+        f.setMinimumSize(f.getPreferredSize());
+        return f;
     }
 
     private JLabel label(String text) {
